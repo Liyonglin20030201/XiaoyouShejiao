@@ -21,6 +21,10 @@
           <el-icon><HomeFilled /></el-icon>
           <span>首页</span>
         </el-menu-item>
+        <el-menu-item index="/circles">
+          <el-icon><UserGroup /></el-icon>
+          <span>圈子</span>
+        </el-menu-item>
         <el-menu-item index="/activities">
           <el-icon><Calendar /></el-icon>
           <span>活动</span>
@@ -67,6 +71,14 @@
               <el-dropdown-item command="profile">
                 <el-icon><User /></el-icon>
                 个人中心
+              </el-dropdown-item>
+              <el-dropdown-item command="points">
+                <el-icon><Medal /></el-icon>
+                积分中心
+              </el-dropdown-item>
+              <el-dropdown-item command="medals">
+                <el-icon><Trophy /></el-icon>
+                荣誉勋章
               </el-dropdown-item>
               <el-dropdown-item command="alumni-verify" :disabled="userStore.userInfo?.isVerified === 1">
                 <el-icon><Document /></el-icon>
@@ -143,6 +155,12 @@ const handleCommand = async (command) => {
   switch (command) {
     case 'profile':
       router.push('/profile')
+      break
+    case 'points':
+      router.push('/points')
+      break
+    case 'medals':
+      router.push('/medals')
       break
     case 'alumni-verify':
       router.push('/alumni-verify')

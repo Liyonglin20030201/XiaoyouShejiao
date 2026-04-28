@@ -83,6 +83,26 @@ const routes = [
         path: 'search',
         name: 'SearchResult',
         component: () => import('@/views/SearchResult.vue')
+      },
+      {
+        path: 'circles',
+        name: 'CircleList',
+        component: () => import('@/views/circle/CircleList.vue')
+      },
+      {
+        path: 'circles/:circleId',
+        name: 'CircleDetail',
+        component: () => import('@/views/circle/CircleDetail.vue')
+      },
+      {
+        path: 'points',
+        name: 'PointsCenter',
+        component: () => import('@/views/points/PointsCenter.vue')
+      },
+      {
+        path: 'medals',
+        name: 'MedalsCenter',
+        component: () => import('@/views/points/MedalsCenter.vue')
       }
     ]
   },
