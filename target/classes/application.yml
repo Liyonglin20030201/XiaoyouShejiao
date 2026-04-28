@@ -1,0 +1,48 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/xiaoyou_social?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: 2003kobe@
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  elasticsearch:
+    uris: http://localhost:9200
+    connection-timeout: 10s
+    socket-timeout: 30s
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.xiaoyou.social.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+jwt:
+  secret: xiaoyouSocialSecretKey2024VeryLongSecretKeyForJwtToken
+  expiration: 86400000
+  header: Authorization
+  prefix: Bearer
+
+file:
+  upload:
+    path: D:/upload/xiaoyou/
+    url-prefix: http://localhost:8080/api/files/
+
+logging:
+  level:
+    com.xiaoyou.social: debug
+    org.springframework.security: info
