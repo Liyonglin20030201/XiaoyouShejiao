@@ -78,6 +78,11 @@ const routes = [
         path: 'donation',
         name: 'Donation',
         component: () => import('@/views/donation/Donation.vue')
+      },
+      {
+        path: 'search',
+        name: 'SearchResult',
+        component: () => import('@/views/SearchResult.vue')
       }
     ]
   },

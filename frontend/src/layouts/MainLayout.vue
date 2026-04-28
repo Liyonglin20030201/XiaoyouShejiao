@@ -136,7 +136,7 @@ const handleSearch = () => {
     ElMessage.warning('请输入搜索关键词')
     return
   }
-  ElMessage.info('搜索功能开发中...')
+  router.push(`/search?keyword=${encodeURIComponent(searchKeyword.value.trim())}`)
 }
 
 const handleCommand = async (command) => {
