@@ -110,4 +110,37 @@ public class PointsController {
         Map<String, Object> stats = pointsService.getPointsStats(userId);
         return Result.success(stats);
     }
+
+    @GetMapping("/goods")
+    public Result<Page<PointsGoods>> getGoodsList(
+            @RequestParam(required = false) Integer category,
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size) {
+        Long userId = userService.getCurrentUserId();
+        Page<PointsGoods> goods = pointsService.getGoodsList(userId, category, page, size);
+        return Result.success(goods);
+    }
+
+    @GetMapping("/goods/{goodsId}")
+    public Result<PointsGoods> getGoodsDetail(@PathVariable Long goodsId) {
+        Long userId = userService.getCurrentUserId();
+        PointsGoods goods = pointsService.getGoodsDetail(goodsId, userId);
+        return Result.success(goods);
+    }
+
+    @PostMapping("/goods/{goodsId}/exchange")
+    public Result<PointsExchange> exchangeGoods(@PathVariable Long goodsId) {
+        Long userId = userService.getCurrentUserId();
+        PointsExchange exchange = pointsService.exchangeGoods(userId, goodsId);
+        return Result.success(exchange);
+    }
+
+    @GetMapping("/exchanges")
+    public Result<Page<PointsExchange>> getExchangeRecords(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size) {
+        Long userId = userService.getCurrentUserId();
+        Page<PointsExchange> records = pointsService.getUserExchangeRecords(userId, page, size);
+        return Result.success(records);
+    }
 }

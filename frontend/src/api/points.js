@@ -88,3 +88,33 @@ export function getPointsStats() {
     method: 'get'
   })
 }
+
+export function getGoodsList(category, page = 1, size = 10) {
+  return request({
+    url: '/points/goods',
+    method: 'get',
+    params: { category, page, size }
+  })
+}
+
+export function getGoodsDetail(goodsId) {
+  return request({
+    url: `/points/goods/${goodsId}`,
+    method: 'get'
+  })
+}
+
+export function exchangeGoods(goodsId) {
+  return request({
+    url: `/points/goods/${goodsId}/exchange`,
+    method: 'post'
+  })
+}
+
+export function getExchangeRecords(page = 1, size = 10) {
+  return request({
+    url: '/points/exchanges',
+    method: 'get',
+    params: { page, size }
+  })
+}

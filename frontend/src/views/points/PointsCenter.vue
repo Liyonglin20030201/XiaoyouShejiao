@@ -23,18 +23,82 @@
               <div class="meta-label">已使用</div>
             </div>
           </div>
-          <el-button 
-            type="primary" 
-            size="large"
-            @click="handleSignIn"
-            :disabled="todaySigned"
-            :loading="signing"
-          >
-            {{ todaySigned ? '今日已签到' : '立即签到' }}
-          </el-button>
+          <div class="points-actions">
+            <el-button 
+              type="primary" 
+              size="large"
+              @click="handleSignIn"
+              :disabled="todaySigned"
+              :loading="signing"
+            >
+              {{ todaySigned ? '今日已签到' : '立即签到' }}
+            </el-button>
+            <el-button 
+              size="large"
+              @click="showExchange = true"
+            >
+              积分兑换
+            </el-button>
+          </div>
         </div>
       </div>
     </div>
+
+    <el-dialog 
+      v-model="showExchange" 
+      title="积分商城" 
+      width="800px"
+      :close-on-click-modal="false"
+    >
+      <div class="exchange-dialog">
+        <div class="exchange-header">
+          <div class="current-points">
+            当前可用积分: <span class="points-value">{{ myPoints?.availablePoints || 0 }}</span>
+          </div>
+        </div>
+
+        <div class="goods-list">
+          <div 
+            v-for="goods in goodsList" 
+            :key="goods.id"
+            class="goods-card"
+          >
+            <div class="goods-image">
+              <img :src="goods.image || 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=gift%20box%20reward%20product&image_size=square'" :alt="goods.name" />
+            </div>
+            <div class="goods-info">
+              <div class="goods-name">{{ goods.name }}</div>
+              <div class="goods-desc">{{ goods.description }}</div>
+              <div class="goods-meta">
+                <span class="points-price">{{ goods.pointsPrice }} 积分</span>
+                <span class="stock">库存: {{ goods.stock }}</span>
+              </div>
+              <el-button 
+                type="primary" 
+                size="small"
+                :disabled="!goods.canExchange || exchanging"
+                :loading="exchangingGoodsId === goods.id"
+                @click="handleExchange(goods)"
+              >
+                {{ goods.stock <= 0 ? '已售罄' : (goods.canExchange ? '立即兑换' : '积分不足') }}
+              </el-button>
+            </div>
+          </div>
+        </div>
+
+        <el-empty v-if="goodsList.length === 0 && !loadingGoods" description="暂无兑换商品" />
+
+        <div class="pagination" v-if="goodsTotal > 0">
+          <el-pagination
+            v-model:current-page="goodsPage"
+            :page-size="goodsSize"
+            :total="goodsTotal"
+            layout="prev, pager, next"
+            @current-change="loadGoodsList"
+          />
+        </div>
+      </div>
+    </el-dialog>
 
     <div class="points-content">
       <div class="content-left">
@@ -223,11 +287,11 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import { 
   getMyPoints, signIn, checkTodaySigned, getSignCalendar, 
-  getTransactionList, getDisplayedMedals 
+  getTransactionList, getDisplayedMedals, getGoodsList, exchangeGoods 
 } from '@/api/points'
 
 const router = useRouter()
@@ -247,6 +311,15 @@ const transactions = ref([])
 const transactionPage = ref(1)
 const transactionSize = ref(10)
 const transactionTotal = ref(0)
+
+const showExchange = ref(false)
+const goodsList = ref([])
+const goodsPage = ref(1)
+const goodsSize = ref(10)
+const goodsTotal = ref(0)
+const loadingGoods = ref(false)
+const exchanging = ref(false)
+const exchangingGoodsId = ref(null)
 
 const calendarDays = computed(() => {
   const firstDay = dayjs(`${currentYear.value}-${currentMonth.value}-01`)
@@ -362,6 +435,55 @@ const formatTime = (time) => {
   if (!time) return ''
   return dayjs(time).format('MM-DD HH:mm')
 }
+
+const loadGoodsList = async () => {
+  loadingGoods.value = true
+  try {
+    const res = await getGoodsList(null, goodsPage.value, goodsSize.value)
+    goodsList.value = res.data?.content || []
+    goodsTotal.value = res.data?.totalElements || 0
+    goodsList.value.forEach(goods => {
+      goods.canExchange = (myPoints.value?.availablePoints || 0) >= goods.pointsPrice && goods.stock > 0
+    })
+  } catch (error) {
+    console.error('加载商品列表失败:', error)
+  } finally {
+    loadingGoods.value = false
+  }
+}
+
+const handleExchange = async (goods) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要用 ${goods.pointsPrice} 积分兑换【${goods.name}】吗？`,
+      '确认兑换',
+      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    )
+    
+    exchanging.value = true
+    exchangingGoodsId.value = goods.id
+    await exchangeGoods(goods.id)
+    ElMessage.success('兑换成功！')
+    
+    loadMyPoints()
+    loadGoodsList()
+    loadTransactions()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.response?.data?.message || '兑换失败')
+    }
+  } finally {
+    exchanging.value = false
+    exchangingGoodsId.value = null
+  }
+}
+
+watch(showExchange, (val) => {
+  if (val) {
+    goodsPage.value = 1
+    loadGoodsList()
+  }
+})
 
 onMounted(() => {
   loadMyPoints()
@@ -779,6 +901,109 @@ onMounted(() => {
           display: flex;
           justify-content: center;
           margin-top: 16px;
+        }
+      }
+    }
+  }
+
+  .exchange-dialog {
+    .exchange-header {
+      margin-bottom: 20px;
+      padding: 12px 16px;
+      background: #f5f7fa;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      .current-points {
+        font-size: 15px;
+        color: #606266;
+
+        .points-value {
+          font-size: 20px;
+          font-weight: 600;
+          color: #409eff;
+          margin: 0 4px;
+        }
+      }
+    }
+
+    .goods-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+
+      .goods-card {
+        display: flex;
+        padding: 16px;
+        background: #f5f7fa;
+        border-radius: 8px;
+        transition: box-shadow 0.2s;
+
+        &:hover {
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .goods-image {
+          width: 100px;
+          height: 100px;
+          flex-shrink: 0;
+          border-radius: 8px;
+          overflow: hidden;
+          background: #e4e7ed;
+
+          img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
+        }
+
+        .goods-info {
+          flex: 1;
+          margin-left: 16px;
+          display: flex;
+          flex-direction: column;
+
+          .goods-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #303133;
+            margin-bottom: 6px;
+          }
+
+          .goods-desc {
+            font-size: 13px;
+            color: #909399;
+            line-height: 1.5;
+            margin-bottom: 8px;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+          }
+
+          .goods-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+
+            .points-price {
+              font-size: 16px;
+              font-weight: 600;
+              color: #409eff;
+            }
+
+            .stock {
+              font-size: 13px;
+              color: #909399;
+            }
+          }
         }
       }
     }

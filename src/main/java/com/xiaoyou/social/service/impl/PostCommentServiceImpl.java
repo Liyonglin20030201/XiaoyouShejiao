@@ -33,6 +33,9 @@ public class PostCommentServiceImpl extends ServiceImpl<PostCommentMapper, PostC
     @Autowired
     private UserProfileMapper userProfileMapper;
 
+    @Autowired
+    private com.xiaoyou.social.service.PointsService pointsService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public PostComment addComment(Long postId, Long parentId, Long replyToId, String content) {
@@ -55,6 +58,8 @@ public class PostCommentServiceImpl extends ServiceImpl<PostCommentMapper, PostC
 
         post.setCommentCount(post.getCommentCount() + 1);
         postMapper.updateById(post);
+
+        pointsService.handleCommentCreated(userId, comment.getId());
 
         return comment;
     }
@@ -79,6 +84,8 @@ public class PostCommentServiceImpl extends ServiceImpl<PostCommentMapper, PostC
             post.setCommentCount(Math.max(0, post.getCommentCount() - 1));
             postMapper.updateById(post);
         }
+
+        pointsService.handleCommentDeleted(userId, id);
     }
 
     @Override

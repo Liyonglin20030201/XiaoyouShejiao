@@ -35,6 +35,12 @@ public class PointsServiceImpl implements PointsService {
     @Autowired
     private UserMapper userMapper;
 
+    @Autowired
+    private PointsGoodsMapper pointsGoodsMapper;
+
+    @Autowired
+    private PointsExchangeMapper pointsExchangeMapper;
+
     private static final Map<String, Integer> POINTS_RULES = new HashMap<>();
     
     static {
@@ -510,22 +516,119 @@ public class PointsServiceImpl implements PointsService {
     }
 
     @Override
-    public Map<String, Object> getPointsStats(Long userId) {
-        Map<String, Object> stats = new HashMap<>();
+    @Transactional(rollbackFor = Exception.class)
+    public void handlePostDeleted(Long userId, Long postId) {
+        int points = POINTS_RULES.getOrDefault("POST_CREATE", 5);
+        usePoints(userId, "POST_DELETE", String.valueOf(postId), points, "删除动态扣减" + points + "积分");
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void handleCommentDeleted(Long userId, Long commentId) {
+        int points = POINTS_RULES.getOrDefault("COMMENT_CREATE", 2);
+        usePoints(userId, "COMMENT_DELETE", String.valueOf(commentId), points, "删除评论扣减" + points + "积分");
+    }
+
+    @Override
+    public Page<PointsGoods> getGoodsList(Long userId, Integer category, int page, int size) {
+        Page<PointsGoods> pageParam = new Page<>(page, size);
         
-        UserPoints points = getUserPoints(userId);
-        stats.put("userPoints", points);
+        Page<PointsGoods> result = pointsGoodsMapper.selectPage(pageParam,
+            Wrappers.<PointsGoods>lambdaQuery()
+                .eq(PointsGoods::getStatus, 1)
+                .eq(category != null, PointsGoods::getCategory, category)
+                .orderByAsc(PointsGoods::getSort)
+                .orderByDesc(PointsGoods::getId)
+        );
+
+        UserPoints userPoints = getUserPoints(userId);
+        for (PointsGoods goods : result.getRecords()) {
+            goods.setCanExchange(userPoints.getAvailablePoints() >= goods.getPointsPrice() 
+                && goods.getStock() > 0);
+        }
+
+        return result;
+    }
+
+    @Override
+    public PointsGoods getGoodsDetail(Long goodsId, Long userId) {
+        PointsGoods goods = pointsGoodsMapper.selectById(goodsId);
+        if (goods == null || goods.getStatus() != 1) {
+            throw new RuntimeException("商品不存在");
+        }
+
+        UserPoints userPoints = getUserPoints(userId);
+        goods.setCanExchange(userPoints.getAvailablePoints() >= goods.getPointsPrice() 
+            && goods.getStock() > 0);
+
+        if (goods.getExchangeLimit() != null && goods.getExchangeLimit() > 0) {
+            Long exchangeCount = pointsExchangeMapper.selectCount(
+                Wrappers.<PointsExchange>lambdaQuery()
+                    .eq(PointsExchange::getUserId, userId)
+                    .eq(PointsExchange::getTargetId, goodsId)
+            );
+            goods.setUserExchangeCount(exchangeCount.intValue());
+            goods.setCanExchange(goods.getCanExchange() && exchangeCount < goods.getExchangeLimit());
+        }
+
+        return goods;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PointsExchange exchangeGoods(Long userId, Long goodsId) {
+        PointsGoods goods = getGoodsDetail(goodsId, userId);
         
-        List<UserMedal> userMedals = getUserMedals(userId);
-        long achievedCount = userMedals.stream()
-            .filter(um -> um.getIsAchieved() != null && um.getIsAchieved() == 1)
-            .count();
-        stats.put("achievedMedals", achievedCount);
-        stats.put("totalMedals", userMedals.size());
-        
-        stats.put("todaySigned", checkTodaySigned(userId));
-        stats.put("signCalendar", getSignCalendar(userId, null, null));
-        
-        return stats;
+        if (!goods.getCanExchange()) {
+            if (goods.getStock() <= 0) {
+                throw new RuntimeException("商品库存不足");
+            }
+            if (goods.getExchangeLimit() != null && goods.getExchangeLimit() > 0 
+                && goods.getUserExchangeCount() >= goods.getExchangeLimit()) {
+                throw new RuntimeException("超出兑换限制");
+            }
+            throw new RuntimeException("积分不足");
+        }
+
+        usePoints(userId, "EXCHANGE", String.valueOf(goodsId), goods.getPointsPrice(), 
+            "兑换【" + goods.getName() + "】扣减" + goods.getPointsPrice() + "积分");
+
+        goods.setStock(goods.getStock() - 1);
+        goods.setSoldCount(goods.getSoldCount() + 1);
+        pointsGoodsMapper.updateById(goods);
+
+        PointsExchange exchange = new PointsExchange();
+        exchange.setUserId(userId);
+        exchange.setExchangeType("GOODS");
+        exchange.setTargetId(goodsId);
+        exchange.setPointsUsed(goods.getPointsPrice());
+        exchange.setTitle(goods.getName());
+        exchange.setDescription(goods.getDescription());
+        exchange.setRewardValue(goods.getRewardValue());
+        exchange.setStatus("SUCCESS");
+        pointsExchangeMapper.insert(exchange);
+
+        return exchange;
+    }
+
+    @Override
+    public Page<PointsExchange> getUserExchangeRecords(Long userId, int page, int size) {
+        Page<PointsExchange> result = pointsExchangeMapper.selectPage(
+            new Page<>(page, size),
+            Wrappers.<PointsExchange>lambdaQuery()
+                .eq(PointsExchange::getUserId, userId)
+                .orderByDesc(PointsExchange::getCreatedAt)
+        );
+
+        for (PointsExchange exchange : result.getRecords()) {
+            if ("GOODS".equals(exchange.getExchangeType()) && exchange.getTargetId() != null) {
+                PointsGoods goods = pointsGoodsMapper.selectById(exchange.getTargetId());
+                if (goods != null) {
+                    exchange.setTitle(goods.getName());
+                }
+            }
+        }
+
+        return result;
     }
 }

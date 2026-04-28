@@ -101,99 +101,169 @@
       </div>
 
       <div class="content-main">
-        <div class="post-tabs">
-          <el-button 
-            :type="postTab === 'latest' ? 'primary' : 'default'"
-            @click="postTab = 'latest'; loadPosts()"
-          >
-            最新
-          </el-button>
-          <el-button 
-            :type="postTab === 'hot' ? 'primary' : 'default'"
-            @click="postTab = 'hot'; loadPosts()"
-          >
-            热门
-          </el-button>
-          <el-button 
-            :type="postTab === 'essence' ? 'primary' : 'default'"
-            @click="postTab = 'essence'; loadPosts()"
-          >
-            精华
-          </el-button>
-        </div>
-
-        <div class="top-posts" v-if="topPosts.length > 0">
-          <div class="top-post-label">置顶</div>
-          <div 
-            v-for="post in topPosts" 
-            :key="post.id"
-            class="top-post-item"
-            @click="goToPostDetail(post.id)"
-          >
-            <el-avatar :size="32" :src="post.authorProfile?.avatar">
-              <el-icon><User /></el-icon>
-            </el-avatar>
-            <div class="post-content-info">
-              <div class="post-title">
-                <el-tag type="danger" size="small" style="margin-right: 8px;">置顶</el-tag>
-                {{ post.title || post.content?.slice(0, 50) }}
-              </div>
-              <div class="post-meta">
-                <span>{{ post.authorProfile?.realName }}</span>
-                <span>{{ formatTime(post.createdAt) }}</span>
-              </div>
-            </div>
+        <div class="content-tabs">
+          <div class="main-tabs">
+            <el-button 
+              :type="mainTab === 'posts' ? 'primary' : 'default'"
+              @click="mainTab = 'posts'"
+            >
+              帖子
+            </el-button>
+            <el-button 
+              :type="mainTab === 'resources' ? 'primary' : 'default'"
+              @click="mainTab = 'resources'; loadResources()"
+            >
+              资源
+            </el-button>
+          </div>
+          <div class="tab-actions" v-if="mainTab === 'resources' && circle.isJoined">
+            <el-button type="primary" size="small" @click="showUploadResourceDialog = true">
+              <el-icon><Upload /></el-icon>
+              上传资源
+            </el-button>
           </div>
         </div>
 
-        <div class="post-list">
-          <div 
-            v-for="post in posts" 
-            :key="post.id"
-            class="post-item"
-            @click="goToPostDetail(post.id)"
-          >
-            <el-avatar :size="40" :src="post.authorProfile?.avatar">
-              <el-icon><User /></el-icon>
-            </el-avatar>
-            <div class="post-info">
-              <div class="post-author">
-                <span class="author-name">{{ post.authorProfile?.realName }}</span>
-                <span class="post-time">{{ formatTime(post.createdAt) }}</span>
-                <el-tag v-if="post.isEssence" type="warning" size="small">精华</el-tag>
-              </div>
-              <div class="post-title" v-if="post.title">{{ post.title }}</div>
-              <div class="post-content-text">{{ post.content }}</div>
-              <div class="post-stats">
-                <span>
-                  <el-icon><View /></el-icon>
-                  {{ post.viewCount }}
-                </span>
-                <span>
-                  <el-icon><Heart /></el-icon>
-                  {{ post.likeCount }}
-                </span>
-                <span>
-                  <el-icon><ChatDotRound /></el-icon>
-                  {{ post.commentCount }}
-                </span>
+        <div v-if="mainTab === 'posts'" class="posts-content">
+          <div class="post-tabs">
+            <el-button 
+              :type="postTab === 'latest' ? 'primary' : 'default'"
+              size="small"
+              @click="postTab = 'latest'; loadPosts()"
+            >
+              最新
+            </el-button>
+            <el-button 
+              :type="postTab === 'hot' ? 'primary' : 'default'"
+              size="small"
+              @click="postTab = 'hot'; loadPosts()"
+            >
+              热门
+            </el-button>
+            <el-button 
+              :type="postTab === 'essence' ? 'primary' : 'default'"
+              size="small"
+              @click="postTab = 'essence'; loadPosts()"
+            >
+              精华
+            </el-button>
+          </div>
+
+          <div class="top-posts" v-if="topPosts.length > 0">
+            <div class="top-post-label">置顶</div>
+            <div 
+              v-for="post in topPosts" 
+              :key="post.id"
+              class="top-post-item"
+              @click="goToPostDetail(post.id)"
+            >
+              <el-avatar :size="32" :src="post.authorProfile?.avatar">
+                <el-icon><User /></el-icon>
+              </el-avatar>
+              <div class="post-content-info">
+                <div class="post-title">
+                  <el-tag type="danger" size="small" style="margin-right: 8px;">置顶</el-tag>
+                  {{ post.title || post.content?.slice(0, 50) }}
+                </div>
+                <div class="post-meta">
+                  <span>{{ post.authorProfile?.realName }}</span>
+                  <span>{{ formatTime(post.createdAt) }}</span>
+                </div>
               </div>
             </div>
           </div>
+
+          <div class="post-list">
+            <div 
+              v-for="post in posts" 
+              :key="post.id"
+              class="post-item"
+              @click="goToPostDetail(post.id)"
+            >
+              <el-avatar :size="40" :src="post.authorProfile?.avatar">
+                <el-icon><User /></el-icon>
+              </el-avatar>
+              <div class="post-info">
+                <div class="post-author">
+                  <span class="author-name">{{ post.authorProfile?.realName }}</span>
+                  <span class="post-time">{{ formatTime(post.createdAt) }}</span>
+                  <el-tag v-if="post.isEssence" type="warning" size="small">精华</el-tag>
+                </div>
+                <div class="post-title" v-if="post.title">{{ post.title }}</div>
+                <div class="post-content-text">{{ post.content }}</div>
+                <div class="post-stats">
+                  <span>
+                    <el-icon><View /></el-icon>
+                    {{ post.viewCount }}
+                  </span>
+                  <span>
+                    <el-icon><Heart /></el-icon>
+                    {{ post.likeCount }}
+                  </span>
+                  <span>
+                    <el-icon><ChatDotRound /></el-icon>
+                    {{ post.commentCount }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <el-empty v-if="posts.length === 0" description="暂无帖子" />
+
+          <div class="pagination" v-if="postTotal > 0">
+            <el-pagination
+              v-model:current-page="postPage"
+              v-model:page-size="postSize"
+              :page-sizes="[10, 20, 50]"
+              :total="postTotal"
+              layout="total, prev, pager, next"
+              @size-change="loadPosts"
+              @current-change="loadPosts"
+            />
+          </div>
         </div>
 
-        <el-empty v-if="posts.length === 0" description="暂无帖子" />
+        <div v-else-if="mainTab === 'resources'" class="resources-content">
+          <div class="resource-list">
+            <div 
+              v-for="resource in resources" 
+              :key="resource.id"
+              class="resource-item"
+            >
+              <div class="resource-icon">
+                <el-icon size="32"><Document /></el-icon>
+              </div>
+              <div class="resource-info">
+                <div class="resource-name">{{ resource.fileName }}</div>
+                <div class="resource-meta">
+                  <span>大小: {{ formatFileSize(resource.fileSize) }}</span>
+                  <span>上传者: {{ resource.uploaderProfile?.realName }}</span>
+                  <span>下载: {{ resource.downloadCount }}</span>
+                  <span>{{ formatTime(resource.createdAt) }}</span>
+                </div>
+                <div class="resource-desc" v-if="resource.description">{{ resource.description }}</div>
+              </div>
+              <div class="resource-actions">
+                <el-button type="primary" size="small" @click="handleDownload(resource)">
+                  <el-icon><Download /></el-icon>
+                  下载
+                </el-button>
+              </div>
+            </div>
+          </div>
 
-        <div class="pagination" v-if="postTotal > 0">
-          <el-pagination
-            v-model:current-page="postPage"
-            v-model:page-size="postSize"
-            :page-sizes="[10, 20, 50]"
-            :total="postTotal"
-            layout="total, prev, pager, next"
-            @size-change="loadPosts"
-            @current-change="loadPosts"
-          />
+          <el-empty v-if="resources.length === 0 && !loadingResources" description="暂无资源" />
+
+          <div class="pagination" v-if="resourceTotal > 0">
+            <el-pagination
+              v-model:current-page="resourcePage"
+              :page-size="resourceSize"
+              :total="resourceTotal"
+              layout="total, prev, pager, next"
+              @current-change="loadResources"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -281,6 +351,49 @@
         <el-empty v-if="members.length === 0" description="暂无成员" />
       </div>
     </el-dialog>
+
+    <el-dialog v-model="showUploadResourceDialog" title="上传资源" width="500px">
+      <el-form :model="resourceForm" label-width="80px">
+        <el-form-item label="话题">
+          <el-select v-model="resourceForm.topicId" placeholder="选择话题（可选）" style="width: 100%;">
+            <el-option label="无话题" :value="null" />
+            <el-option v-for="topic in topics" :key="topic.id" :label="topic.name" :value="topic.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="resourceForm.description" type="textarea" :rows="2" placeholder="资源描述（可选）" maxlength="100" />
+        </el-form-item>
+        <el-form-item label="文件" required>
+          <el-upload
+            class="resource-uploader"
+            :action="uploadUrl"
+            :headers="uploadHeaders"
+            :on-success="handleUploadSuccess"
+            :on-error="handleUploadError"
+            :before-upload="beforeUpload"
+            :limit="1"
+            :file-list="fileList"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png,.gif"
+          >
+            <el-button type="primary">
+              <el-icon><Upload /></el-icon>
+              点击上传
+            </el-button>
+            <template #tip>
+              <div class="el-upload__tip">
+                支持 pdf, doc, docx, xls, xlsx, ppt, pptx, zip, rar, jpg, jpeg, png, gif 格式，单个文件不超过50MB
+              </div>
+            </template>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resetResourceForm">取消</el-button>
+        <el-button type="primary" @click="handleUploadResource" :loading="uploadingResource" :disabled="!resourceForm.fileUrl">
+          确认上传
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -292,8 +405,10 @@ import dayjs from 'dayjs'
 import {
   getCircleDetail, getCircleTopics, getCirclePosts, getTopPosts, getEssencePosts,
   joinCircle, leaveCircle, createPost, createTopic, getCircleMembers,
-  setMemberRole as apiSetMemberRole, removeMember as apiRemoveMember, disbandCircle
+  setMemberRole as apiSetMemberRole, removeMember as apiRemoveMember, disbandCircle,
+  getCircleResources, uploadResource as apiUploadResource, downloadResource as apiDownloadResource
 } from '@/api/circle'
+import request from '@/utils/request'
 
 const route = useRoute()
 const router = useRouter()
@@ -303,17 +418,28 @@ const topics = ref([])
 const posts = ref([])
 const topPosts = ref([])
 const members = ref([])
+const resources = ref([])
+
+const mainTab = ref('posts')
 const currentTopicId = ref(null)
 const postTab = ref('latest')
 const postPage = ref(1)
 const postSize = ref(10)
 const postTotal = ref(0)
 
+const resourcePage = ref(1)
+const resourceSize = ref(10)
+const resourceTotal = ref(0)
+const loadingResources = ref(false)
+
 const showCreatePostDialog = ref(false)
 const showCreateTopicDialog = ref(false)
 const showMemberDialog = ref(false)
+const showUploadResourceDialog = ref(false)
+
 const posting = ref(false)
 const creatingTopic = ref(false)
+const uploadingResource = ref(false)
 
 const postForm = ref({
   topicId: null,
@@ -327,7 +453,28 @@ const topicForm = ref({
   color: '#409eff'
 })
 
+const resourceForm = ref({
+  topicId: null,
+  description: '',
+  fileUrl: '',
+  fileName: '',
+  fileSize: 0,
+  fileType: ''
+})
+
+const fileList = ref([])
+
 const circleId = computed(() => route.params.circleId)
+
+const uploadUrl = computed(() => {
+  const baseURL = request.defaults?.baseURL || '/api'
+  return `${baseURL}/files/upload`
+})
+
+const uploadHeaders = computed(() => {
+  const token = localStorage.getItem('token')
+  return token ? { 'Authorization': `Bearer ${token}` } : {}
+})
 
 const loadCircle = async () => {
   try {
@@ -381,10 +528,28 @@ const loadMembers = async () => {
   }
 }
 
+const loadResources = async () => {
+  loadingResources.value = true
+  try {
+    const res = await getCircleResources(circleId.value, currentTopicId.value, resourcePage.value, resourceSize.value)
+    resources.value = res.data?.content || []
+    resourceTotal.value = res.data?.totalElements || 0
+  } catch (error) {
+    console.error('加载资源列表失败:', error)
+  } finally {
+    loadingResources.value = false
+  }
+}
+
 const selectTopic = (topicId) => {
   currentTopicId.value = topicId
-  postPage.value = 1
-  loadPosts()
+  if (mainTab.value === 'posts') {
+    postPage.value = 1
+    loadPosts()
+  } else {
+    resourcePage.value = 1
+    loadResources()
+  }
 }
 
 const handleJoin = async () => {
@@ -489,9 +654,106 @@ const goToPostDetail = (postId) => {
   router.push(`/circles/${circleId.value}/posts/${postId}`)
 }
 
+const beforeUpload = (file) => {
+  const maxSize = 50 * 1024 * 1024
+  if (file.size > maxSize) {
+    ElMessage.error('文件大小不能超过50MB')
+    return false
+  }
+  return true
+}
+
+const handleUploadSuccess = (response, file) => {
+  if (response.code === 200) {
+    resourceForm.value.fileUrl = response.data
+    resourceForm.value.fileName = file.name
+    resourceForm.value.fileSize = file.size
+    resourceForm.value.fileType = file.type || file.name.split('.').pop()
+    ElMessage.success('文件上传成功')
+  } else {
+    ElMessage.error(response.message || '文件上传失败')
+  }
+}
+
+const handleUploadError = (error) => {
+  console.error('Upload error:', error)
+  ElMessage.error('文件上传失败')
+}
+
+const handleUploadResource = async () => {
+  if (!resourceForm.value.fileUrl) {
+    ElMessage.warning('请先上传文件')
+    return
+  }
+  
+  uploadingResource.value = true
+  try {
+    const data = {
+      topicId: resourceForm.value.topicId,
+      title: resourceForm.value.fileName,
+      description: resourceForm.value.description,
+      fileUrl: resourceForm.value.fileUrl,
+      fileName: resourceForm.value.fileName,
+      fileSize: resourceForm.value.fileSize,
+      fileType: resourceForm.value.fileType
+    }
+    await apiUploadResource(circleId.value, data)
+    ElMessage.success('资源上传成功')
+    showUploadResourceDialog.value = false
+    resetResourceForm()
+    loadResources()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '上传失败')
+  } finally {
+    uploadingResource.value = false
+  }
+}
+
+const handleDownload = async (resource) => {
+  try {
+    const baseURL = request.defaults?.baseURL || '/api'
+    const token = localStorage.getItem('token')
+    const downloadUrl = `${baseURL}/circles/resources/${resource.id}/download`
+    
+    const link = document.createElement('a')
+    link.href = downloadUrl
+    link.download = resource.fileName
+    link.target = '_blank'
+    
+    if (token) {
+      link.addEventListener('click', (e) => {
+        e.preventDefault()
+        window.open(downloadUrl, '_blank')
+      })
+    }
+    
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    
+    try {
+      await apiDownloadResource(resource.id)
+    } catch (e) {
+      console.log('Download count update:', e)
+    }
+    loadResources()
+  } catch (error) {
+    console.error('Download error:', error)
+    ElMessage.error('下载失败')
+  }
+}
+
 const formatTime = (time) => {
   if (!time) return ''
   return dayjs(time).format('MM-DD HH:mm')
+}
+
+const formatFileSize = (bytes) => {
+  if (!bytes) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i]
 }
 
 const resetPostForm = () => {
@@ -508,6 +770,19 @@ const resetTopicForm = () => {
     description: '',
     color: '#409eff'
   }
+}
+
+const resetResourceForm = () => {
+  resourceForm.value = {
+    topicId: null,
+    description: '',
+    fileUrl: '',
+    fileName: '',
+    fileSize: 0,
+    fileType: ''
+  }
+  fileList.value = []
+  showUploadResourceDialog.value = false
 }
 
 watch(showMemberDialog, (val) => {
@@ -651,10 +926,31 @@ onMounted(() => {
       padding: 20px;
       border-radius: 8px;
 
-      .post-tabs {
+      .content-tabs {
         display: flex;
-        gap: 8px;
+        justify-content: space-between;
+        align-items: center;
         margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #f0f0f0;
+
+        .main-tabs {
+          display: flex;
+          gap: 8px;
+        }
+
+        .tab-actions {
+          display: flex;
+          gap: 8px;
+        }
+      }
+
+      .posts-content {
+        .post-tabs {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 20px;
+        }
       }
 
       .top-posts {
@@ -771,12 +1067,78 @@ onMounted(() => {
         }
       }
 
+      .resources-content {
+        .resource-list {
+          .resource-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: #f5f7fa;
+            border-radius: 8px;
+            transition: all 0.2s;
+
+            &:hover {
+              background: #ecf5ff;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            .resource-icon {
+              width: 60px;
+              height: 60px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #409eff;
+              border-radius: 8px;
+              color: #fff;
+              flex-shrink: 0;
+            }
+
+            .resource-info {
+              flex: 1;
+              margin-left: 16px;
+
+              .resource-name {
+                font-size: 15px;
+                font-weight: 500;
+                color: #303133;
+                margin-bottom: 6px;
+              }
+
+              .resource-meta {
+                display: flex;
+                gap: 16px;
+                font-size: 12px;
+                color: #909399;
+                margin-bottom: 4px;
+              }
+
+              .resource-desc {
+                font-size: 13px;
+                color: #606266;
+              }
+            }
+
+            .resource-actions {
+              flex-shrink: 0;
+            }
+          }
+        }
+      }
+
       .pagination {
         display: flex;
         justify-content: center;
         margin-top: 24px;
       }
     }
+  }
+}
+
+.resource-uploader {
+  :deep(.el-upload) {
+    width: 100%;
   }
 }
 </style>

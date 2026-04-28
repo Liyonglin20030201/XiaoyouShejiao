@@ -29,7 +29,9 @@ public interface PointsService {
     void toggleMedalDisplay(Long userId, Long userMedalId, boolean display);
     
     void handlePostCreated(Long userId, Long postId);
+    void handlePostDeleted(Long userId, Long postId);
     void handleCommentCreated(Long userId, Long commentId);
+    void handleCommentDeleted(Long userId, Long commentId);
     void handleLikeAction(Long userId, Long targetId, String targetType);
     void handleActivityRegistered(Long userId, Long activityId);
     void handleAlumniVerified(Long userId, Long inviterId);
@@ -37,4 +39,9 @@ public interface PointsService {
     void handleDonation(Long userId, Long donationId);
     
     Map<String, Object> getPointsStats(Long userId);
+    
+    Page<PointsGoods> getGoodsList(Long userId, Integer category, int page, int size);
+    PointsGoods getGoodsDetail(Long goodsId, Long userId);
+    PointsExchange exchangeGoods(Long userId, Long goodsId);
+    Page<PointsExchange> getUserExchangeRecords(Long userId, int page, int size);
 }

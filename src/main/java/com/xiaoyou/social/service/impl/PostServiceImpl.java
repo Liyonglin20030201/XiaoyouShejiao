@@ -34,6 +34,9 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
     @Autowired
     private UserProfileMapper userProfileMapper;
 
+    @Autowired
+    private com.xiaoyou.social.service.PointsService pointsService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Post createPost(PostDTO dto) {
@@ -46,6 +49,9 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         post.setIsTop(0);
         post.setStatus(1);
         this.save(post);
+
+        pointsService.handlePostCreated(userId, post.getId());
+
         return post;
     }
 
@@ -61,6 +67,8 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
             throw new RuntimeException("无权限删除该帖子");
         }
         this.removeById(id);
+
+        pointsService.handlePostDeleted(userId, id);
     }
 
     @Override
@@ -128,6 +136,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
             like.setUserId(userId);
             postLikeMapper.insert(like);
             post.setLikeCount(post.getLikeCount() + 1);
+            pointsService.handleLikeAction(userId, postId, true);
         }
         
         this.updateById(post);
